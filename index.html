@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071a2d">
+  <meta name="description" content="INET AI voice assistant">
+  <title>INET AI</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header><div class="brand">INET <span>AI</span></div><p>Your voice-powered assistant</p></header>
+    <section class="panel">
+      <div class="orb" aria-hidden="true">✦</div>
+      <h1>Hello! I'm INET AI.</h1>
+      <p id="status">Tap the microphone and speak.</p>
+      <button id="mic" type="button">🎙️ Start speaking</button>
+      <div class="actions">
+        <button id="search" type="button">Search Google</button>
+        <button id="clear" type="button">Clear chat</button>
+      </div>
+      <div id="chat" class="chat" aria-live="polite"></div>
+      <form id="ask-form"><input id="ask" autocomplete="off" placeholder="Type a message..." aria-label="Message"><button>Send</button></form>
+    </section>
+    <footer>INET AI • Web assistant preview</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
