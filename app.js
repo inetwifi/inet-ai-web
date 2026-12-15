@@ -35,7 +35,7 @@ function launchAndroidApp(appId) {
 
 function detectAppCommand(text) {
   const normalized = text.toLowerCase();
-  if (!/\\b(buksan|open|launch|pumunta sa|puntahan)\\b/.test(normalized)) return null;
+  if (!/\b(buksan|open|launch|pumunta sa|puntahan)\b/.test(normalized)) return null;
   const aliases = [
     ["youtube", ["youtube", "yu tub"]],
     ["facebook", ["facebook", "fb"]],
