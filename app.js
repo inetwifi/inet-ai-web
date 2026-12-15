@@ -254,9 +254,79 @@ if (SpeechRecognition) {
     startListening();
   });
 } else {
-  mic.disabled = true;
-  mic.textContent = "Microphone not supported";
-  statusEl.textContent = "Gumamit ng browser na sumusuporta sa speech recognition, gaya ng Chrome.";
+  // Fallback for mobile browsers without Web Speech recognition:
+  // record a short voice clip and let the backend transcribe it with Groq.
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let micStream = null;
+  let recording = false;
+
+  mic.disabled = false;
+  mic.textContent = "🎙️ Record voice message";
+  statusEl.textContent = "Voice fallback ready. Pindutin para mag-record; pindutin ulit para ipadala.";
+
+  mic.addEventListener("click", async () => {
+    if (recording && mediaRecorder) {
+      try { mediaRecorder.stop(); } catch (_) {}
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      statusEl.textContent = "Hindi suportado ng browser ang microphone recording. Buksan ang site sa Google Chrome at payagan ang Microphone.";
+      return;
+    }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunks = [];
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+      mediaRecorder = new MediaRecorder(micStream, mimeType ? { mimeType } : undefined);
+      mediaRecorder.ondataavailable = event => {
+        if (event.data && event.data.size) audioChunks.push(event.data);
+      };
+      mediaRecorder.onerror = () => {
+        statusEl.textContent = "Nagkaroon ng problema sa microphone recording.";
+        recording = false;
+        mic.textContent = "🎙️ Record voice message";
+        micStream?.getTracks().forEach(track => track.stop());
+      };
+      mediaRecorder.onstop = async () => {
+        recording = false;
+        mic.textContent = "🎙️ Record voice message";
+        micStream?.getTracks().forEach(track => track.stop());
+        const type = mediaRecorder.mimeType || "audio/webm";
+        const audioBlob = new Blob(audioChunks, { type });
+        if (!audioBlob.size) {
+          statusEl.textContent = "Walang na-record na audio. Subukan ulit.";
+          return;
+        }
+        statusEl.textContent = "Ipinapadala ang boses para maintindihan...";
+        try {
+          const transcriptResponse = await fetch("https://inet-ai-api-f7js.onrender.com/api/transcribe", {
+            method: "POST",
+            headers: { "Content-Type": type.split(";")[0] },
+            body: audioBlob
+          });
+          const transcriptData = await transcriptResponse.json();
+          if (!transcriptResponse.ok) throw new Error(transcriptData.error || "Hindi ma-transcribe ang audio.");
+          const heard = (transcriptData.text || "").trim();
+          if (!heard) throw new Error("Walang malinaw na salitang narinig. Subukan ulit.");
+          statusEl.textContent = "Narinig: " + heard;
+          send(heard);
+        } catch (error) {
+          statusEl.textContent = "Voice error: " + error.message;
+        }
+      };
+      mediaRecorder.start();
+      recording = true;
+      mic.textContent = "⏹ Tap to send voice";
+      statusEl.textContent = "Nagre-record... Magsalita, pagkatapos pindutin ulit para ipadala.";
+    } catch (error) {
+      statusEl.textContent = error.name === "NotAllowedError"
+        ? "Walang microphone access. I-allow ang Microphone permission sa site settings."
+        : "Hindi masimulan ang microphone: " + error.message;
+    }
+  });
 }
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
