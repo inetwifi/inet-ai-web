@@ -9,6 +9,8 @@ let continuousMode = false;
 let isSpeaking = false;
 let recognitionActive = false;
 let restartTimer = null;
+const API_URL = "https://inet-ai-api-f7js.onrender.com/api/chat";
+const conversationHistory = [];
 
 function addBubble(text, who) {
   const el = document.createElement("div");
@@ -97,26 +99,27 @@ function speakAnswer(answer) {
   speechSynthesis.speak(utterance);
 }
 
-function reply(text) {
-  const t = text.toLowerCase().trim();
-  let answer;
-
-  if (/^(hi|hello|hey|kumusta)/.test(t)) {
-    answer = "Hello! Ako ang INET AI web preview. Paano kita matutulungan?";
-  } else if (t.includes("oras") || t.includes("time")) {
-    answer = "Ang oras sa device mo ay " + new Date().toLocaleTimeString() + ".";
-  } else if (t.includes("petsa") || t.includes("date")) {
-    answer = "Ang petsa ngayon ay " + new Date().toLocaleDateString() + ".";
-  } else if (t.includes("google") || t.startsWith("hanap ") || t.startsWith("search ")) {
-    const q = t.replace(/^(hanap|search|google)\s*/, "") || text;
-    answer = "Binubuksan ko ang Google search para sa: " + q;
-    window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank", "noopener");
-  } else {
-    answer = "Nakuha ko: “" + text + "”. Demo pa lamang ito: wala pang nakakabit na AI service o API, kaya limitado pa ang mga sagot ko. Maaari kitang tulungang maghanap sa Google.";
+async function reply(text) {
+  conversationHistory.push({ role: "user", content: text });
+  statusEl.textContent = "INET AI is thinking...";
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: conversationHistory.slice(-12) })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "AI service is unavailable.");
+    const answer = data.answer || "Pasensya na, wala akong natanggap na sagot.";
+    conversationHistory.push({ role: "assistant", content: answer });
+    addBubble(answer, "assistant");
+    speakAnswer(answer);
+  } catch (error) {
+    const answer = "Hindi ko maabot ang AI service sa ngayon. " + error.message;
+    addBubble(answer, "assistant");
+    statusEl.textContent = "AI connection error. Check server setup.";
+    speakAnswer(answer);
   }
-
-  addBubble(answer, "assistant");
-  speakAnswer(answer);
 }
 
 function send(text) {
