@@ -21,6 +21,19 @@
         <button id="search" type="button">Search Google</button>
         <button id="clear" type="button">Clear chat</button>
       </div>
+      <section class="launcher" aria-labelledby="launcher-title">
+        <h2 id="launcher-title">Open your apps</h2>
+        <p>Tap an app or say “Buksan ang YouTube”. App must be installed.</p>
+        <div class="app-grid">
+          <button type="button" class="app-launch" data-app="youtube">▶️ YouTube</button>
+          <button type="button" class="app-launch" data-app="facebook">📘 Facebook</button>
+          <button type="button" class="app-launch" data-app="messenger">💬 Messenger</button>
+          <button type="button" class="app-launch" data-app="chrome">🌐 Chrome</button>
+          <button type="button" class="app-launch" data-app="gmail">✉️ Gmail</button>
+          <button type="button" class="app-launch" data-app="maps">📍 Google Maps</button>
+        </div>
+        <p class="launcher-note">Note: Android may ask which app to use. Settings and deeper phone controls need the native INET AI Android app.</p>
+      </section>
       <div id="chat" class="chat" aria-live="polite"></div>
       <form id="ask-form"><input id="ask" autocomplete="off" placeholder="Type a message..." aria-label="Message"><button>Send</button></form>
     </section>
