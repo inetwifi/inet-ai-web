@@ -21,6 +21,34 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true, service: "INET AI API", configured: Boolean(GROQ_API_KEY), provider: "Groq Free Tier" });
 });
 
+app.post("/api/transcribe", express.raw({ type: ["audio/webm", "audio/mp4", "audio/ogg", "audio/wav"], limit: "15mb" }), async (req, res) => {
+  if (!GROQ_API_KEY) return res.status(503).json({ error: "Voice service is not configured." });
+  if (!req.body || !req.body.length) return res.status(400).json({ error: "Walang natanggap na audio." });
+  try {
+    const mime = req.headers["content-type"] || "audio/webm";
+    const extension = mime.includes("mp4") ? "mp4" : mime.includes("ogg") ? "ogg" : mime.includes("wav") ? "wav" : "webm";
+    const form = new FormData();
+    form.append("file", new Blob([req.body], { type: mime }), `voice.${extension}`);
+    form.append("model", "whisper-large-v3-turbo");
+    form.append("response_format", "json");
+    form.append("language", "fil");
+    const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${GROQ_API_KEY}` },
+      body: form
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      console.error("Groq transcription error", response.status, data?.error?.code || "unknown");
+      return res.status(response.status === 429 ? 429 : 502).json({ error: response.status === 429 ? "Naabot ang free voice usage limit. Subukan ulit mamaya." : "Hindi na-transcribe ng voice service ang recording." });
+    }
+    res.json({ text: data.text || "" });
+  } catch (error) {
+    console.error("Voice transcription failed", error.message);
+    res.status(502).json({ error: "May problema sa voice transcription service." });
+  }
+});
+
 app.post("/api/chat", async (req, res) => {
   if (!GROQ_API_KEY) return res.status(503).json({ error: "AI service is not configured yet. Add GROQ_API_KEY in the private server environment." });
   const messages = Array.isArray(req.body?.messages) ? req.body.messages.slice(-12) : [];
