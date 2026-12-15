@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071a2d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="description" content="INET AI voice assistant">
   <title>INET AI</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <main class="app">
@@ -25,12 +27,12 @@
         <h2 id="launcher-title">Open your apps</h2>
         <p>Tap an app or say “Buksan ang YouTube”. App must be installed.</p>
         <div class="app-grid">
-          <a class="app-launch" href="https://www.youtube.com/" aria-label="Open YouTube">▶️ YouTube</a>
-          <a class="app-launch" href="https://www.facebook.com/" aria-label="Open Facebook">📘 Facebook</a>
-          <a class="app-launch" href="https://www.messenger.com/" aria-label="Open Messenger">💬 Messenger</a>
-          <a class="app-launch" href="https://www.google.com/chrome/" aria-label="Open Chrome">🌐 Chrome</a>
-          <a class="app-launch" href="https://mail.google.com/" aria-label="Open Gmail">✉️ Gmail</a>
-          <a class="app-launch" href="https://maps.google.com/" aria-label="Open Google Maps">📍 Google Maps</a>
+          <a class="app-launch" href="https://www.youtube.com/" data-app="youtube" aria-label="Open YouTube">▶️ YouTube</a>
+          <a class="app-launch" href="https://www.facebook.com/" data-app="facebook" aria-label="Open Facebook">📘 Facebook</a>
+          <a class="app-launch" href="https://www.messenger.com/" data-app="messenger" aria-label="Open Messenger">💬 Messenger</a>
+          <a class="app-launch" href="https://www.google.com/chrome/" data-app="chrome" aria-label="Open Chrome">🌐 Chrome</a>
+          <a class="app-launch" href="https://mail.google.com/" data-app="gmail" aria-label="Open Gmail">✉️ Gmail</a>
+          <a class="app-launch" href="https://maps.google.com/" data-app="maps" aria-label="Open Google Maps">📍 Google Maps</a>
         </div>
         <p class="launcher-note">Note: Android may ask which app to use. Settings and deeper phone controls need the native INET AI Android app.</p>
       </section>
@@ -39,6 +41,6 @@
     </section>
     <footer>INET AI • Web assistant preview</footer>
   </main>
-  <script src="app.js"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
