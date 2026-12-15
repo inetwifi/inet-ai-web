@@ -1,4 +1,4 @@
-const CACHE = "inet-ai-v2";
+const CACHE = "inet-ai-v3";
 const FILES = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
