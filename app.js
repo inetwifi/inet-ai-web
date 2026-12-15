@@ -32,7 +32,12 @@ function scheduleListeningRestart() {
 }
 
 function startListening() {
-  if (!recognition || !continuousMode || isSpeaking || recognitionActive) return;
+  if (!recognition || !continuousMode || isSpeaking) return;
+  // Keep retrying if Android Chrome has not fired the previous session's onend yet.
+  if (recognitionActive) {
+    scheduleListeningRestart();
+    return;
+  }
   try {
     recognition.start();
   } catch (error) {
