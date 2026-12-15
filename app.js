@@ -12,6 +12,44 @@ let restartTimer = null;
 const API_URL = "https://inet-ai-api-f7js.onrender.com/api/chat";
 const conversationHistory = [];
 
+const APP_TARGETS = {
+  youtube: { label: "YouTube", url: "https://www.youtube.com/", package: "com.google.android.youtube" },
+  facebook: { label: "Facebook", url: "https://www.facebook.com/", package: "com.facebook.katana" },
+  messenger: { label: "Messenger", url: "https://www.messenger.com/", package: "com.facebook.orca" },
+  chrome: { label: "Chrome", url: "https://www.google.com/", package: "com.android.chrome" },
+  gmail: { label: "Gmail", url: "https://mail.google.com/", package: "com.google.android.gm" },
+  maps: { label: "Google Maps", url: "https://maps.google.com/", package: "com.google.android.apps.maps" }
+};
+
+function launchAndroidApp(appId) {
+  const target = APP_TARGETS[appId];
+  if (!target) return false;
+  statusEl.textContent = "Sinusubukang buksan ang " + target.label + "...";
+  const fallback = encodeURIComponent(target.url);
+  const intentUrl = "intent://" + target.url.replace(/^https?:\\/\\//, "") +
+    "#Intent;scheme=https;package=" + target.package +
+    ";S.browser_fallback_url=" + fallback + ";end";
+  window.location.href = intentUrl;
+  return true;
+}
+
+function detectAppCommand(text) {
+  const normalized = text.toLowerCase();
+  if (!/\\b(buksan|open|launch|pumunta sa|puntahan)\\b/.test(normalized)) return null;
+  const aliases = [
+    ["youtube", ["youtube", "yu tub"]],
+    ["facebook", ["facebook", "fb"]],
+    ["messenger", ["messenger", "mesenger"]],
+    ["chrome", ["chrome", "browser", "google chrome"]],
+    ["gmail", ["gmail", "email"]],
+    ["maps", ["google maps", "maps", "map"]]
+  ];
+  for (const [id, words] of aliases) {
+    if (words.some(word => normalized.includes(word))) return id;
+  }
+  return null;
+}
+
 function addBubble(text, who) {
   const el = document.createElement("div");
   el.className = "bubble " + who;
@@ -126,6 +164,14 @@ function send(text) {
   const value = text.trim();
   if (!value) return;
   addBubble(value, "user");
+  const appId = detectAppCommand(value);
+  if (appId) {
+    const label = APP_TARGETS[appId].label;
+    addBubble("Sige, bubuksan ko ang " + label + ".", "assistant");
+    launchAndroidApp(appId);
+    input.value = "";
+    return;
+  }
   reply(value);
   input.value = "";
 }
@@ -142,7 +188,11 @@ document.querySelector("#clear").addEventListener("click", () => {
 
 document.querySelector("#search").addEventListener("click", () => {
   const q = input.value.trim();
-  window.open("https://www.google.com/search?q=" + encodeURIComponent(q || "Google"), "_blank", "noopener");
+  window.location.href = "https://www.google.com/search?q=" + encodeURIComponent(q || "Google");
+});
+
+document.querySelectorAll(".app-launch").forEach(button => {
+  button.addEventListener("click", () => launchAndroidApp(button.dataset.app));
 });
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
