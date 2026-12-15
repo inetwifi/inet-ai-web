@@ -192,7 +192,10 @@ document.querySelector("#search").addEventListener("click", () => {
 });
 
 document.querySelectorAll(".app-launch").forEach(button => {
-  button.addEventListener("click", () => launchAndroidApp(button.dataset.app));
+  button.addEventListener("click", event => {
+    event.preventDefault();
+    launchAndroidApp(button.dataset.app);
+  });
 });
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
