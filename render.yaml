@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: inet-ai-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6.3-astra
+      - key: ALLOWED_ORIGIN
+        value: https://inetwifi.github.io
