@@ -7,6 +7,8 @@ const input = document.querySelector("#ask");
 let recognition = null;
 let continuousMode = false;
 let isSpeaking = false;
+let recognitionActive = false;
+let restartTimer = null;
 
 function addBubble(text, who) {
   const el = document.createElement("div");
@@ -21,13 +23,23 @@ function updateMicButton() {
   mic.setAttribute("aria-pressed", String(continuousMode));
 }
 
+function scheduleListeningRestart() {
+  if (!continuousMode || isSpeaking || restartTimer !== null) return;
+  restartTimer = window.setTimeout(() => {
+    restartTimer = null;
+    startListening();
+  }, 800);
+}
+
 function startListening() {
-  if (!recognition || !continuousMode || isSpeaking) return;
+  if (!recognition || !continuousMode || isSpeaking || recognitionActive) return;
   try {
     recognition.start();
   } catch (error) {
-    // SpeechRecognition may still be starting; its onend handler will retry if needed.
-    if (error.name !== "InvalidStateError") {
+    // Android Chrome can briefly report that the previous session is still closing.
+    if (error.name === "InvalidStateError") {
+      scheduleListeningRestart();
+    } else {
       statusEl.textContent = "Hindi masimulan ang microphone: " + error.message;
     }
   }
@@ -36,6 +48,10 @@ function startListening() {
 function stopContinuousMode() {
   continuousMode = false;
   isSpeaking = false;
+  if (restartTimer !== null) {
+    window.clearTimeout(restartTimer);
+    restartTimer = null;
+  }
   updateMicButton();
   if (recognition) {
     try { recognition.stop(); } catch (_) {}
@@ -47,7 +63,7 @@ function stopContinuousMode() {
 function speakAnswer(answer) {
   if (!("speechSynthesis" in window)) {
     statusEl.textContent = "Sagot: " + answer;
-    startListening();
+    scheduleListeningRestart();
     return;
   }
 
@@ -63,14 +79,14 @@ function speakAnswer(answer) {
     isSpeaking = false;
     if (continuousMode) {
       statusEl.textContent = "Tapos sumagot. Nakikinig ulit...";
-      startListening();
+      scheduleListeningRestart();
     }
   };
   utterance.onerror = () => {
     isSpeaking = false;
     if (continuousMode) {
-      statusEl.textContent = "Hindi ma-play ang boses. Nakikinig ulit...";
-      startListening();
+      statusEl.textContent = "Hindi ma-play ang boses. Susubukang makinig ulit...";
+      scheduleListeningRestart();
     }
   };
   speechSynthesis.speak(utterance);
@@ -130,27 +146,40 @@ if (SpeechRecognition) {
   recognition.continuous = false;
 
   recognition.onstart = () => {
+    recognitionActive = true;
     statusEl.textContent = "Nakikinig... Magsalita ka.";
     mic.disabled = false;
   };
 
   recognition.onresult = event => {
-    const heard = event.results[0][0].transcript;
-    statusEl.textContent = "Narinig: " + heard;
-    send(heard);
+    const result = event.results[event.resultIndex];
+    if (!result || !result.isFinal) return;
+    const heard = result[0].transcript.trim();
+    if (heard) {
+      statusEl.textContent = "Narinig: " + heard;
+      send(heard);
+    }
   };
 
   recognition.onerror = event => {
-    statusEl.textContent = "Microphone error: " + event.error;
+    recognitionActive = false;
+    statusEl.textContent = "Microphone: " + event.error;
     if (event.error === "not-allowed" || event.error === "service-not-allowed") {
       continuousMode = false;
+      if (restartTimer !== null) {
+        window.clearTimeout(restartTimer);
+        restartTimer = null;
+      }
       updateMicButton();
+    } else if (continuousMode && !isSpeaking) {
+      scheduleListeningRestart();
     }
   };
 
   recognition.onend = () => {
+    recognitionActive = false;
     if (continuousMode && !isSpeaking) {
-      startListening();
+      scheduleListeningRestart();
     } else if (!continuousMode) {
       updateMicButton();
     }
