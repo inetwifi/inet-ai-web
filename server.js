@@ -2,15 +2,13 @@ import express from "express";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-const MODEL = process.env.OPENAI_MODEL || "gpt-6.3-astra";
+const GROQ_API_KEY = process.env.GROQ_API_KEY;
+const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://inetwifi.github.io";
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (!origin || origin === ALLOWED_ORIGIN) {
-    res.setHeader("Access-Control-Allow-Origin", origin || ALLOWED_ORIGIN);
-  }
+  if (!origin || origin === ALLOWED_ORIGIN) res.setHeader("Access-Control-Allow-Origin", origin || ALLOWED_ORIGIN);
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -20,34 +18,31 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "32kb" }));
 
 app.get("/health", (_req, res) => {
-  res.json({ ok: true, service: "INET AI API", configured: Boolean(OPENAI_API_KEY) });
+  res.json({ ok: true, service: "INET AI API", configured: Boolean(GROQ_API_KEY), provider: "Groq Free Tier" });
 });
 
 app.post("/api/chat", async (req, res) => {
-  if (!OPENAI_API_KEY) return res.status(503).json({ error: "AI service is not configured yet. Add OPENAI_API_KEY in the server environment." });
+  if (!GROQ_API_KEY) return res.status(503).json({ error: "AI service is not configured yet. Add GROQ_API_KEY in the private server environment." });
   const messages = Array.isArray(req.body?.messages) ? req.body.messages.slice(-12) : [];
   if (!messages.length || messages.some(m => !["user", "assistant"].includes(m.role) || typeof m.content !== "string")) {
     return res.status(400).json({ error: "Please send a valid conversation." });
   }
-  const input = messages.map(m => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  const chatMessages = [
+    { role: "system", content: "You are INET AI, a helpful Filipino-English voice assistant. Prefer Filipino/Tagalog when the user uses Filipino. Speak naturally and clearly. Keep spoken answers concise unless asked for detail. Never claim to have performed actions you did not perform." },
+    ...messages.map(m => ({ role: m.role, content: m.content.slice(0, 4000) }))
+  ];
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
-      headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: MODEL,
-        instructions: "You are INET AI, a helpful Filipino-English voice assistant. Speak naturally and clearly. Prefer Filipino/Tagalog when the user uses Filipino. Keep spoken answers concise unless asked for detail. Never claim to have performed actions you did not perform.",
-        input,
-        tools: [{ type: "web_search" }],
-        max_output_tokens: 700
-      })
+      headers: { "Authorization": `Bearer ${GROQ_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: MODEL, messages: chatMessages, max_tokens: 700, temperature: 0.6 })
     });
     const data = await response.json();
     if (!response.ok) {
-      console.error("OpenAI API error", response.status, data?.error?.code || data?.error?.type || "unknown");
-      return res.status(502).json({ error: "AI provider request failed. Check API billing, key, and model access." });
+      console.error("Groq API error", response.status, data?.error?.code || data?.error?.type || "unknown");
+      return res.status(response.status === 429 ? 429 : 502).json({ error: response.status === 429 ? "Naabot ang free AI usage limit. Subukan ulit mamaya." : "AI provider request failed. Check the Groq API key and model access." });
     }
-    const answer = data.output_text || "Pasensya na, wala akong nabuong sagot. Pakisubukan ulit.";
+    const answer = data.choices?.[0]?.message?.content || "Pasensya na, wala akong nabuong sagot. Pakisubukan ulit.";
     res.json({ answer });
   } catch (error) {
     console.error("INET AI request failed", error.message);
