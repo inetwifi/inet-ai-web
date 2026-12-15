@@ -9,9 +9,9 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      - key: OPENAI_API_KEY
+      - key: GROQ_API_KEY
         sync: false
-      - key: OPENAI_MODEL
-        value: gpt-6.3-astra
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
       - key: ALLOWED_ORIGIN
         value: https://inetwifi.github.io
