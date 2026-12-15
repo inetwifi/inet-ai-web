@@ -52,6 +52,7 @@ function speakAnswer(answer) {
   }
 
   speechSynthesis.cancel();
+  isSpeaking = true;
   const utterance = new SpeechSynthesisUtterance(answer);
   utterance.lang = "fil-PH";
   utterance.onstart = () => {
